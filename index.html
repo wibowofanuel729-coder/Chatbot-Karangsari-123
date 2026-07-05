@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chatbot Sari - Kalurahan Karangsari</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+  body {
+    margin: 0; font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    background: #f0fdf4;
+  }
+  .demo-page {
+    max-width: 700px; margin: 0 auto; padding: 40px 24px; color: #14532d;
+  }
+  .demo-page h1 { font-size: 22px; }
+  .demo-page p { color: #374151; line-height: 1.6; }
+
+  #sari-chat-button {
+    position: fixed !important; bottom: 22px !important; right: 22px !important;
+    width: 56px !important; height: 56px !important; background: #14532d;
+    border-radius: 9999px !important; box-shadow: 0 8px 25px rgba(20, 83, 45, 0.4);
+    display: flex !important; align-items: center; justify-content: center;
+    cursor: pointer; z-index: 999999 !important;
+  }
+
+  #sari-chat-window {
+    position: fixed !important; bottom: 88px !important; right: 22px !important;
+    width: 380px !important; max-width: 92vw !important; height: 560px !important;
+    max-height: 80vh !important;
+    background: #fff; border-radius: 12px;
+    box-shadow: 0 15px 50px rgba(0,0,0,0.18);
+    display: none; flex-direction: column !important; overflow: hidden;
+    z-index: 9999999 !important; border: 1px solid #d1d5db;
+  }
+  #sari-chat-window.sari-open { display: flex !important; }
+
+  .sari-header {
+    background: #14532d; color: white;
+    padding: 12px 16px; display: flex; align-items: center; gap: 10px;
+  }
+
+  .sari-messages {
+    flex: 1; padding: 14px; overflow-y: auto;
+    background: #f8fafc; display: flex; flex-direction: column; gap: 10px;
+  }
+  .sari-message {
+    max-width: 84%; padding: 10px 14px; border-radius: 14px;
+    font-size: 14px; line-height: 1.5;
+  }
+  .sari-bot { background: #fff; border: 1px solid #e5e7eb; align-self: flex-start; }
+  .sari-user { background: #14532d; color: white; align-self: flex-end; }
+  .sari-typing { background: #fff; border: 1px solid #e5e7eb; align-self: flex-start; font-size: 13px; color: #6b7280; font-style: italic; }
+
+  .sari-quick-replies {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    padding: 10px 12px; background: #fff; border-top: 1px solid #e5e7eb;
+  }
+  .sari-quick-btn {
+    background: #f1f5f9; color: #14532d; border: 1px solid #d1d5db;
+    padding: 6px 11px; border-radius: 9999px; font-size: 12.5px;
+    cursor: pointer;
+  }
+
+  .sari-input-area {
+    display: flex; padding: 10px 12px; background: #fff;
+    border-top: 1px solid #e5e7eb; gap: 8px;
+  }
+  #sari-input {
+    flex: 1; border: 1px solid #d1d5db; border-radius: 9999px;
+    padding: 9px 15px; font-size: 13.8px;
+  }
+  .sari-send-btn {
+    background: #14532d; color: white; border: none;
+    width: 38px; height: 38px; border-radius: 9999px;
+    cursor: pointer;
+  }
+
+  .wa-btn {
+    background: #25D366; color: white; padding: 5px 11px;
+    border-radius: 20px; font-size: 11.5px; font-weight: 600;
+    display: flex; align-items: center; gap: 5px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="demo-page">
+  <h1>🏘️ Kalurahan Karangsari</h1>
+  <p>Ini adalah halaman demo untuk chatbot virtual <strong>Sari</strong>. Klik ikon chat bulat di pojok kanan bawah untuk mulai bertanya — sekarang Sari sudah terhubung dengan AI, jadi bisa menjawab pertanyaan apa saja, bukan hanya soal desa.</p>
+</div>
+
+<!-- Floating Button -->
+<div id="sari-chat-button" onclick="toggleSariChat()">
+  <i class="fa-solid fa-comment-dots" style="color:white; font-size:26px;"></i>
+</div>
+
+<!-- Chat Window -->
+<div id="sari-chat-window">
+  <div class="sari-header">
+
+    <!-- AVATAR GAMBAR CIRCULAR -->
+    <div style="width: 42px; height: 42px; border-radius: 50%; overflow: hidden; border: 2.5px solid #ffffff; flex-shrink: 0; box-shadow: 0 2px 6px rgba(0,0,0,0.2);">
+     <img src="https://i.ibb.co.com/21qBzgHG/Whats-App-Image-2026-06-29-at-12-06-09.jpg"
+           alt="Sari"
+           style="width: 100%; height: 100%; object-fit: cover;">
+    </div>
+
+    <div style="flex:1; min-width:0;">
+      <div style="font-weight:700; font-size:15px;">Sari</div>
+      <div style="font-size:10.5px; opacity:0.85;">Asisten Virtual • Karangsari</div>
+    </div>
+
+    <!-- Tombol WA -->
+    <div onclick="openWhatsApp()" class="wa-btn">
+      <i class="fa-brands fa-whatsapp"></i>
+      <span>WA Resmi</span>
+    </div>
+  </div>
+
+  <div id="sari-messages" class="sari-messages"></div>
+  <div class="sari-quick-replies" id="sari-quick-replies"></div>
+
+  <div class="sari-input-area">
+    <input type="text" id="sari-input" placeholder="Tanya apa saja ke Sari..."
+           onkeypress="if(event.key === 'Enter') sendSariMessage()">
+    <button class="sari-send-btn" onclick="sendSariMessage()">
+      <i class="fa-solid fa-arrow-up"></i>
+    </button>
+  </div>
+</div>
+
+<script>
+// ==================== KONFIGURASI AI (GRATIS - GOOGLE GEMINI) ====================
+// 1. Buka https://aistudio.google.com/apikey
+// 2. Login dengan akun Google, klik "Create API Key" (gratis, tidak perlu kartu kredit)
+// 3. Copy API key-nya, lalu tempel di antara tanda kutip di bawah ini
+const GEMINI_API_KEY = "AQ.Ab8RN6IKeHVZOFoAAgpMZ8oL5T3dNkURCtyrG8Ygzuocfir09w";
+const GEMINI_MODEL = "gemini-2.5-flash-lite";
+
+// ==================== DATA LENGKAP ====================
+const desaData = {
+  profil: {
+    nama: "Kalurahan Karangsari",
+    kecamatan: "Semin",
+    kabupaten: "Gunungkidul",
+    provinsi: "Daerah Istimewa Yogyakarta",
+    alamat: "Pugeran RT 002 / RW 003, Karangsari, Semin, Gunungkidul, DIY 55854",
+    email: "pemdeskarangsari16@gmail.com",
+    instagram: "@pemdeskarangsari",
+    youtube: "@karangsarilovely2668",
+    visi: "Terbangunnya Tata Kelola Pemerintahan Kalurahan Yang Baik dan Bersih Guna Mewujudkan Karangsari Yang Jujur, Adil, Sejahtera, dan Berbudaya"
+  },
+
+  dusunKarangsari: {
+    putuk: "Dusun Putuk adalah salah satu padukuhan di wilayah Kalurahan Karangsari, berbatasan dengan Dusun Pugeran di sebelah barat.",
+    kerdon: "Dusun Kerdon adalah salah satu padukuhan di wilayah Kalurahan Karangsari, berbatasan dengan Dusun Ngasem di sebelah barat.",
+    pugeran: "Dusun Pugeran adalah lokasi Kantor Kalurahan Karangsari berada.",
+    ngasem: "Dusun Ngasem adalah salah satu padukuhan di wilayah Kalurahan Karangsari.",
+    duren: "Dusun Duren adalah salah satu padukuhan di wilayah Kalurahan Karangsari, berbatasan dengan Dusun Pugeran.",
+    purwo: "Dusun Purwo adalah salah satu padukuhan di wilayah Kalurahan Karangsari, berbatasan dengan Desa Pundungsari di sebelah barat.",
+    nganjir: "Dusun Nganjir adalah salah satu padukuhan di wilayah Kalurahan Karangsari, dikenal dengan Goa Gadung.",
+    payaman: "Dusun Payaman adalah salah satu padukuhan di wilayah Kalurahan Karangsari, berbatasan dengan Desa Rejosari di sebelah utara.",
+    jetak: "Dusun Jetak adalah salah satu padukuhan di wilayah Kalurahan Karangsari, memiliki spot wisata perbukitan.",
+    karang: "Dusun Karang adalah salah satu padukuhan di wilayah Kalurahan Karangsari.",
+    wates: "Dusun Wates adalah salah satu padukuhan di wilayah Kalurahan Karangsari, berbatasan dengan Dusun Karang dan Dusun Badongan.",
+    kweni: "Dusun Kweni adalah salah satu padukuhan di wilayah Kalurahan Karangsari.",
+    badongan: "Dusun Badongan adalah salah satu padukuhan di wilayah Kalurahan Karangsari, terletak di RW 13 dan berbatasan langsung dengan Kabupaten Wonogiri, Jawa Tengah."
+  },
+
+  sotk: {
+    pimpinan: [
+      { nama: "Supriyana", jabatan: "Lurah" },
+      { nama: "Ramdhan Adji Purwanto", jabatan: "Carik" }
+    ],
+    staf: [
+      { nama: "Heri Supriyanta", jabatan: "Jagabaya" },
+      { nama: "Suwarjo", jabatan: "Kamituwa" },
+      { nama: "Anang Trianto Cahyono, S.A.P", jabatan: "Ulu-ulu" },
+      { nama: "Ginarto", jabatan: "Tata Laksana" },
+      { nama: "Sutiyono", jabatan: "Pangripta" },
+      { nama: "Wahyu Aji Santoso, A.Md", jabatan: "Danarta" },
+      { nama: "Erna Wijayati", jabatan: "Staf Pamong" },
+      { nama: "Ayu Larasati, S.Pd", jabatan: "Staf Pamong" },
+      { nama: "Desi Kurniawati", jabatan: "Staf Pamong" }
+    ],
+    dukuh: [
+      { nama: "Marwan Hidayat", dusun: "Ngasem" },
+      { nama: "Tukimin", dusun: "Kerdon" },
+      { nama: "Agus Setiawan", dusun: "Pugeran" },
+      { nama: "Kasino", dusun: "Duren" },
+      { nama: "Siti Badriyah Islamiyatun, S.M", dusun: "Purwo" },
+      { nama: "Alif Riska Fatkhunaim, S.Pd.I", dusun: "Nganjir" },
+      { nama: "Wagiman", dusun: "Putuk" },
+      { nama: "Rukmini, S.Pd", dusun: "Payaman" },
+      { nama: "Priyadi", dusun: "Karang" },
+      { nama: "Danan", dusun: "Jetak" },
+      { nama: "Sukadi", dusun: "Wates" },
+      { nama: "Bambang Istaham", dusun: "Kweni" },
+      { nama: "Supriyanta", dusun: "Badongan" }
+    ]
+  },
+
+  terkini: [
+    "Dusun Putuk dan Dusun Kerdon sudah 100% lunas PBB Tahun 2026",
+    "Pembaruan data Indeks Desa Tahun 2026 sedang dilakukan",
+    "Sosialisasi Pemanfaatan Tanah Kasultanan dan Tanah Kalurahan telah dilaksanakan"
+  ],
+
+  potensi: {
+    wisata: "Desa memiliki potensi wisata berupa Goa dan Air Terjun yang sedang dikembangkan.",
+    budaya: "Tari Tayub merupakan tarian khas desa.",
+    umkm: "Mie Ayam legendaris dan Pasar Desa menjadi andalan UMKM warga.",
+    pertanian: "Mayoritas warga berprofesi sebagai petani dengan sistem tadah hujan."
+  },
+
+  layanan: "Layanan administrasi desa dilayani di Kantor Kalurahan Karangsari pada hari kerja. Untuk keperluan mendesak, silakan hubungi WA resmi atau datang langsung ke kantor."
+};
+
+const waNumber = "6285839221526";
+
+// ==================== WHATSAPP ====================
+function openWhatsApp() {
+  window.open(`https://wa.me/${waNumber}`, "_blank");
+}
+
+// ==================== CHATBOT ====================
+let sariOpen = false;
+let sariChatHistory = []; // menyimpan riwayat percakapan untuk konteks AI
+
+function toggleSariChat() {
+  const win = document.getElementById('sari-chat-window');
+  sariOpen = !sariOpen;
+  win.classList.toggle('sari-open', sariOpen);
+
+  if (sariOpen && document.getElementById('sari-messages').children.length === 0) {
+    setTimeout(() => {
+      addSariMessage(`Halo! Saya <strong>Sari</strong>, asisten virtual Kalurahan Karangsari. Saya bisa jawab soal desa, atau pertanyaan apa saja lainnya. Ada yang bisa saya bantu?`, true);
+      showQuickReplies();
+    }, 300);
+  }
+}
+
+function addSariMessage(text, isBot = true) {
+  const container = document.getElementById('sari-messages');
+  const msg = document.createElement('div');
+  msg.className = `sari-message ${isBot ? 'sari-bot' : 'sari-user'}`;
+  msg.innerHTML = text;
+  container.appendChild(msg);
+  container.scrollTop = container.scrollHeight;
+  return msg;
+}
+
+function showTypingIndicator() {
+  const container = document.getElementById('sari-messages');
+  const msg = document.createElement('div');
+  msg.className = 'sari-message sari-typing';
+  msg.id = 'sari-typing-indicator';
+  msg.innerHTML = 'Sari sedang mengetik...';
+  container.appendChild(msg);
+  container.scrollTop = container.scrollHeight;
+}
+
+function removeTypingIndicator() {
+  const el = document.getElementById('sari-typing-indicator');
+  if (el) el.remove();
+}
+
+function showQuickReplies() {
+  const container = document.getElementById('sari-quick-replies');
+  container.innerHTML = `
+    <button class="sari-quick-btn" onclick="quickReply('profil', 'Profil Desa')">Profil Desa</button>
+    <button class="sari-quick-btn" onclick="quickReply('dusun', 'Daftar Dusun')">Daftar Dusun</button>
+    <button class="sari-quick-btn" onclick="quickReply('pbb', 'Info PBB')">Info PBB</button>
+    <button class="sari-quick-btn" onclick="quickReply('layanan', 'Layanan Surat')">Layanan Surat</button>
+    <button class="sari-quick-btn" onclick="quickReply('sotk', 'Struktur Organisasi')">Struktur Organisasi</button>
+  `;
+}
+
+function quickReply(type, label) {
+  const container = document.getElementById('sari-quick-replies');
+  container.innerHTML = '';
+
+  addSariMessage(label, false);
+
+  setTimeout(() => {
+    let response = '';
+
+    if (type === 'profil') {
+      const p = desaData.profil;
+      response = `${p.nama}, Kecamatan ${p.kecamatan}, ${p.kabupaten}.<br>Alamat: ${p.alamat}`;
+    }
+    else if (type === 'dusun') {
+      let list = Object.values(desaData.dusunKarangsari).join('<br>• ');
+      response = `Dusun di Desa Karangsari:<br>• ${list}`;
+    }
+    else if (type === 'pbb') {
+      response = `Dusun Putuk & Kerdon sudah <strong>100% lunas</strong> PBB 2026.<br>Keseluruhan desa sudah mencapai 85,26%.`;
+    }
+    else if (type === 'layanan') {
+      response = desaData.layanan;
+    }
+    else if (type === 'sotk') {
+      response = formatSotk();
+    }
+
+    addSariMessage(response, true);
+    setTimeout(showQuickReplies, 800);
+  }, 500);
+}
+
+async function sendSariMessage() {
+  const input = document.getElementById('sari-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  addSariMessage(text, false);
+  input.value = '';
+  document.getElementById('sari-quick-replies').innerHTML = '';
+
+  // Coba jawab pakai data desa dulu (cepat, tanpa perlu AI)
+  const localReply = getLocalReply(text.toLowerCase());
+
+  if (localReply) {
+    setTimeout(() => {
+      addSariMessage(localReply, true);
+      showQuickReplies();
+    }, 400);
+    return;
+  }
+
+  // Kalau tidak ada jawaban lokal yang cocok, lempar ke AI
+  showTypingIndicator();
+  try {
+    const aiReply = await askGeminiAI(text);
+    removeTypingIndicator();
+    addSariMessage(aiReply, true);
+  } catch (err) {
+    removeTypingIndicator();
+    addSariMessage(`Maaf, AI sedang tidak bisa dihubungi. Pastikan API key sudah diisi dengan benar di kode.<br><small>(${err.message})</small>`, true);
+  }
+  showQuickReplies();
+}
+
+// ==================== PANGGIL GOOGLE GEMINI (GRATIS) ====================
+async function askGeminiAI(userMessage) {
+  if (!GEMINI_API_KEY || GEMINI_API_KEY.includes("TEMPEL_API_KEY")) {
+    return `AI belum aktif. Silakan tempel API key Gemini gratis Anda di kode (variabel GEMINI_API_KEY). Dapatkan gratis di aistudio.google.com/apikey.`;
+  }
+
+  sariChatHistory.push({ role: "user", parts: [{ text: userMessage }] });
+
+  const systemInstruction = `Kamu adalah Sari, asisten virtual ramah untuk warga Kalurahan Karangsari, Kecamatan Semin, Gunungkidul, DIY. Kamu boleh menjawab pertanyaan apa saja secara umum seperti asisten AI biasa. Jawab dengan bahasa Indonesia yang singkat, jelas, dan ramah.
+
+PENTING - aturan akurasi:
+- Selalu utamakan hasil pencarian (search) terbaru daripada pengetahuan internalmu, terutama untuk hal yang bisa berubah seperti nama pejabat, jabatan, berita, harga, atau data terkini.
+- Kalau kamu tidak yakin atau tidak menemukan informasi yang jelas lewat pencarian, katakan dengan jujur bahwa kamu tidak yakin atau sarankan pengguna verifikasi ulang, jangan mengarang jawaban.
+- Jangan menebak tanggal, nama, atau angka spesifik kalau tidak ada sumber yang mendukung.
+
+PENTING - aturan format jawaban (karena ditampilkan di jendela chat kecil):
+- Jawaban singkat dan padat, maksimal sekitar 4-6 kalimat kecuali memang diminta detail panjang.
+- Gunakan **kata** untuk menebalkan istilah atau poin penting (akan otomatis diubah jadi tebal).
+- Kalau perlu daftar, gunakan format "- item" di baris baru untuk setiap poin, jangan gunakan penomoran manual dalam satu paragraf panjang.
+- Jangan gunakan heading markdown (#, ##), tabel markdown, atau blok kode kecuali benar-benar diminta.
+- Hindari basa-basi pembuka yang panjang, langsung ke jawaban.`;
+
+  // Daftar model yang dicoba berurutan: kalau model pertama sibuk/gagal, otomatis coba model berikutnya
+  const modelsToTry = [GEMINI_MODEL, "gemini-2.5-flash-lite", "gemini-2.5-flash"];
+  let lastError = null;
+
+  for (let attempt = 0; attempt < modelsToTry.length; attempt++) {
+    const modelName = modelsToTry[attempt];
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${GEMINI_API_KEY}`;
+
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: sariChatHistory,
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          tools: [{ google_search: {} }],
+          generationConfig: { temperature: 0.2 }
+        })
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        const errMsg = errData?.error?.message || `HTTP ${response.status}`;
+        lastError = new Error(errMsg);
+
+        // Kalau server sibuk (503) atau overloaded, coba model berikutnya
+        if (response.status === 503 || errMsg.toLowerCase().includes("overload") || errMsg.toLowerCase().includes("high demand")) {
+          continue;
+        }
+        throw lastError;
+      }
+
+      const data = await response.json();
+      const rawReply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Maaf, saya tidak bisa menjawab itu sekarang.";
+
+      sariChatHistory.push({ role: "model", parts: [{ text: rawReply }] });
+      if (sariChatHistory.length > 10) {
+        sariChatHistory = sariChatHistory.slice(-10);
+      }
+
+      return formatAiReply(rawReply);
+
+    } catch (err) {
+      lastError = err;
+      continue;
+    }
+  }
+
+  // Semua model gagal dicoba
+  throw lastError || new Error("Semua model AI sedang tidak bisa dihubungi.");
+}
+
+// Ubah markdown sederhana (**bold**, - list) dari AI jadi HTML rapi untuk ditampilkan di chat
+function formatAiReply(text) {
+  let formatted = text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+
+  // **bold** -> <strong>bold</strong>
+  formatted = formatted.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+
+  // Baris yang diawali "- " atau "* " jadi bullet point rapi
+  formatted = formatted
+    .split("\n")
+    .map(line => {
+      const trimmed = line.trim();
+      if (/^[-*]\s+/.test(trimmed)) {
+        return "• " + trimmed.replace(/^[-*]\s+/, "");
+      }
+      return line;
+    })
+    .join("<br>");
+
+  return formatted;
+}
+
+function formatSotk() {
+  const s = desaData.sotk;
+  let pimpinan = s.pimpinan.map(p => `${p.jabatan}: ${p.nama}`).join('<br>• ');
+  let staf = s.staf.map(p => `${p.jabatan}: ${p.nama}`).join('<br>• ');
+  let dukuh = s.dukuh.map(p => `Dukuh ${p.dusun}: ${p.nama}`).join('<br>• ');
+
+  return `<strong>Struktur Organisasi Kalurahan Karangsari</strong><br><br>` +
+         `<strong>Pimpinan:</strong><br>• ${pimpinan}<br><br>` +
+         `<strong>Pamong & Staf:</strong><br>• ${staf}<br><br>` +
+         `<strong>Dukuh (Kepala Dusun):</strong><br>• ${dukuh}`;
+}
+
+// Hanya jawab dari data desa jika benar-benar relevan; selain itu return null agar dilempar ke AI
+function getLocalReply(msg) {
+  const d = desaData;
+
+  if (msg.includes('dusun karangsari') || msg.includes('dusun di karangsari')) {
+    let list = Object.values(d.dusunKarangsari).join('<br>• ');
+    return `Dusun di Desa Karangsari:<br>• ${list}`;
+  }
+
+  for (let nama in d.dusunKarangsari) {
+    const regex = new RegExp(`\\b${nama}\\b`, 'i');
+    if (regex.test(msg)) {
+      return d.dusunKarangsari[nama];
+    }
+  }
+
+  if (msg.includes('sotk') || msg.includes('struktur organisasi') || (msg.includes('pamong') && msg.includes('desa'))) {
+    return formatSotk();
+  }
+
+  if (msg.includes('dukuh') || msg.includes('kepala dusun')) {
+    let dukuh = d.sotk.dukuh.map(p => `Dukuh ${p.dusun}: ${p.nama}`).join('<br>• ');
+    return `Daftar Dukuh (Kepala Dusun):<br>• ${dukuh}`;
+  }
+
+  if (msg.includes('pbb') || msg.includes('pajak')) {
+    return `Dusun Putuk dan Kerdon sudah <strong>100% lunas PBB Tahun 2026</strong>. Secara keseluruhan desa sudah mencapai 85,26%.`;
+  }
+
+  if (msg.includes('layanan') && (msg.includes('surat') || msg.includes('administrasi') || msg.includes('desa'))) {
+    return d.layanan;
+  }
+
+  if ((msg.includes('potensi') || msg.includes('umkm')) && msg.includes('desa')) {
+    const pot = d.potensi;
+    return `Potensi Desa:<br>• Wisata: ${pot.wisata}<br>• Budaya: ${pot.budaya}<br>• UMKM: ${pot.umkm}`;
+  }
+
+  if (msg.includes('update') || msg.includes('terkini') || msg.includes('indeks desa')) {
+    return `Informasi terkini:<br>• ${d.terkini.join('<br>• ')}`;
+  }
+
+  if ((msg.includes('alamat') || msg.includes('lokasi')) && msg.includes('desa')) return d.profil.alamat;
+  if (msg.includes('email') && msg.includes('desa')) return `Email resmi: ${d.profil.email}`;
+  if (/\bwa\b/i.test(msg) || msg.includes('whatsapp')) {
+    return `Silakan klik tombol <strong>"WA Resmi"</strong> di pojok kanan atas.`;
+  }
+
+  return null; // tidak ada jawaban lokal yang cocok -> akan dijawab oleh AI
+}
+</script>
+</body>
+</html>
